@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تسجيل مسوق · ماي رايد</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --bg2: var(--tg-theme-secondary-bg-color, #f4f5f7);
+    --text: var(--tg-theme-text-color, #1a1a1a);
+    --hint: var(--tg-theme-hint-color, #707579);
+    --link: var(--tg-theme-link-color, #14532d);
+    --btn: var(--tg-theme-button-color, #14532d);
+    --btn-text: var(--tg-theme-button-text-color, #ffffff);
+    --line: rgba(128,128,128,.28);
+    --bad: #b3261e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 14px 28px; background: var(--bg); color: var(--text);
+    font-family: system-ui, "Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif;
+    font-size: 16px; line-height: 1.7; -webkit-text-size-adjust: 100%;
+  }
+  header { margin-bottom: 14px; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .lead { color: var(--hint); font-size: 14px; margin: 0; }
+  .tiers { background: var(--bg2); border: 1px solid var(--line); border-radius: 12px;
+           padding: 10px 12px; margin: 14px 0 18px; font-size: 14px; }
+  .tiers b { color: var(--link); }
+  .tiers ul { margin: 6px 0 0; padding-inline-start: 18px; }
+  .tiers li { margin: 2px 0; }
+  form { display: grid; gap: 14px; }
+  label { display: grid; gap: 6px; font-size: 15px; }
+  .req::after { content: " *"; color: var(--bad); }
+  input, textarea {
+    font: inherit; color: var(--text); background: var(--bg2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; width: 100%;
+    min-height: 46px;
+  }
+  textarea { min-height: 92px; resize: vertical; }
+  input:focus, textarea:focus { outline: 2px solid var(--btn); outline-offset: 1px; }
+  .hint { color: var(--hint); font-size: 13px; }
+  .err { color: var(--bad); font-size: 13px; min-height: 1.2em; }
+  .err:empty { min-height: 0; }
+  button {
+    font: inherit; font-weight: 600; color: var(--btn-text); background: var(--btn);
+    border: 0; border-radius: 12px; padding: 14px 16px; min-height: 50px; cursor: pointer;
+  }
+  button[disabled] { opacity: .6; cursor: default; }
+  .ghost { background: transparent; color: var(--hint); font-weight: 500; }
+  .note { color: var(--hint); font-size: 13px; margin: 4px 0 0; }
+  .blocked { display: none; background: var(--bg2); border: 1px solid var(--line); border-radius: 12px;
+             padding: 14px; font-size: 15px; }
+  .blocked.show { display: block; }
+  .done { display: none; text-align: center; padding: 24px 8px; }
+  .done.show { display: block; }
+  .done .mark { font-size: 44px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>تسجيل مسوق في ماي رايد</h1>
+  <p class="lead">اربع خانات، وبعدها يطلع لك رابطك مباشرة.</p>
+</header>
+
+<div class="tiers" id="tiers" hidden>
+  <b>نسبتك تزيد مع سائقيك</b>
+  <ul>
+    <li>🥉 برونزي: <span id="t-bronze"></span> من أول دفعة — من أول سائق.</li>
+    <li>🥈 فضي: <span id="t-silver"></span> — من <span id="t-silver-at"></span> سائقين دفعوا.</li>
+    <li>🥇 ذهبي: <span id="t-gold"></span> — من <span id="t-gold-at"></span> سائقًا دفعوا.</li>
+    <li><span id="t-renewal"></span> من كل تجديد خلال أول <span id="t-window"></span> أشهر لكل سائق.</li>
+  </ul>
+</div>
+
+<div class="blocked" id="blocked">
+  افتح هذا النموذج من داخل البوت: القائمة ← «🤝 برنامج المسوقين» ← «📝 سجّل من النموذج».
+</div>
+
+<form id="form" novalidate>
+  <label>
+    <span class="req">الاسم</span>
+    <input id="name" name="name" type="text" maxlength="80" autocomplete="name" enterkeyhint="next">
+    <span class="err" id="err-name"></span>
+  </label>
+  <label>
+    <span class="req">المدينة أو المنطقة</span>
+    <input id="city" name="city" type="text" maxlength="80" placeholder="جازان، صبيا" enterkeyhint="next">
+    <span class="err" id="err-city"></span>
+  </label>
+  <label>
+    <span class="req">رقم الجوال</span>
+    <input id="phone" name="phone" type="tel" inputmode="tel" maxlength="20" placeholder="05xxxxxxxx" enterkeyhint="next">
+    <span class="hint">يظهر للإدارة فقط، ولا يُنشر.</span>
+    <span class="err" id="err-phone"></span>
+  </label>
+  <label>
+    <span>كيف تجيب السائقين؟</span>
+    <textarea id="pitch" name="pitch" maxlength="400"
+              placeholder="القروبات اللي تنشر فيها، أو عدد السائقين اللي تعرفهم"></textarea>
+    <span class="hint">اختياري. يكتب «لا يوجد» إذا ما عندك شيء الآن.</span>
+    <span class="err" id="err-pitch"></span>
+  </label>
+  <button id="send" type="submit">إرسال التسجيل</button>
+  <button id="cancel" class="ghost" type="button">إلغاء</button>
+  <p class="note">بالإرسال، بياناتك توصل للإدارة في البوت فقط. ما يُحفظ شيء في هذه الصفحة.</p>
+</form>
+
+<div class="done" id="done">
+  <div class="mark">✅</div>
+  <h1>تم الإرسال</h1>
+  <p class="lead">ارجع للمحادثة، رابطك يظهر هناك.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  var form = document.getElementById('form');
+  var blocked = document.getElementById('blocked');
+  var done = document.getElementById('done');
+  var send = document.getElementById('send');
+
+  // The money terms come from the bot in the link, so the page never advertises a percentage the owner changed.
+  // Everything here is text only, and the block stays hidden unless all seven values are present and sane.
+  function readTerms() {
+    var params = new URLSearchParams(window.location.search);
+    function pct(name) {
+      var v = parseInt(params.get(name), 10);
+      return v >= 0 && v <= 100 ? v + '%' : null;
+    }
+    function count(name, min, max) {
+      var v = parseInt(params.get(name), 10);
+      return v >= min && v <= max ? String(v) : null;
+    }
+    var terms = {
+      bronze: pct('fb'), silver: pct('fs'), gold: pct('fg'), renewal: pct('fr'),
+      window: count('fw', 1, 24), silverAt: count('sa', 1, 1000), goldAt: count('ga', 2, 1000)
+    };
+    var complete = Object.keys(terms).every(function (k) { return terms[k] !== null; });
+    if (!complete) { return false; }
+    if (parseInt(terms.goldAt, 10) <= parseInt(terms.silverAt, 10)) { return false; }
+    var slots = {
+      't-bronze': terms.bronze, 't-silver': terms.silver, 't-gold': terms.gold,
+      't-renewal': terms.renewal, 't-window': terms.window,
+      't-silver-at': terms.silverAt, 't-gold-at': terms.goldAt
+    };
+    Object.keys(slots).forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) { el.textContent = slots[id]; }
+    });
+    return true;
+  }
+
+  if (tg) {
+    try { tg.ready(); tg.expand(); } catch (e) {}
+    if (readTerms()) { document.getElementById('tiers').hidden = false; }
+    var p = tg.themeParams || {};
+    var map = {
+      '--bg': p.bg_color, '--bg2': p.secondary_bg_color, '--text': p.text_color,
+      '--hint': p.hint_color, '--link': p.link_color, '--btn': p.button_color,
+      '--btn-text': p.button_text_color
+    };
+    Object.keys(map).forEach(function (k) {
+      if (map[k]) { document.documentElement.style.setProperty(k, map[k]); }
+    });
+    if (tg.colorScheme === 'dark') {
+      document.documentElement.style.setProperty('--line', 'rgba(255,255,255,.22)');
+      document.documentElement.style.setProperty('--bad', '#ff8a80');
+    }
+  } else {
+    form.style.display = 'none';
+    blocked.className = 'blocked show';
+    return;
+  }
+
+  var PHONE = /^(?:\+?966|00966|0)?5\d{8}$/;
+  function digits(v) { return (v || '').replace(/[\s\-()]/g, '').replace(/[٠-٩]/g, function (d) {
+    return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }); }
+
+  function setError(id, message) {
+    document.getElementById('err-' + id).textContent = message || '';
+  }
+
+  function value(id) { return document.getElementById(id).value.trim(); }
+
+  function validate() {
+    var ok = true;
+    var name = value('name'), city = value('city'), phone = digits(value('phone'));
+    setError('name', ''); setError('city', ''); setError('phone', ''); setError('pitch', '');
+    if (name.length < 2) { setError('name', 'اكتب اسمك.'); ok = false; }
+    if (city.length < 2) { setError('city', 'اكتب مدينتك.'); ok = false; }
+    if (!PHONE.test(phone)) { setError('phone', 'رقم الجوال غير صحيح. مثال: 0501234567'); ok = false; }
+    if (value('pitch').length > 400) { setError('pitch', 'الوصف أطول من 400 حرف.'); ok = false; }
+    return ok ? { name: name, city: city, phone: phone, pitch: value('pitch') } : null;
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    var data = validate();
+    if (!data) { return; }
+    var payload = { v: 1, name: data.name, city: data.city, phone: data.phone, pitch: data.pitch };
+    var body = JSON.stringify(payload);
+    if (body.length > 4000) {
+      setError('pitch', 'البيانات أطول من المسموح. اختصر الوصف.');
+      return;
+    }
+    send.disabled = true;
+    try {
+      tg.sendData(body);
+    } catch (e) {
+      send.disabled = false;
+      setError('name', 'تعذّر الإرسال. ارجع للمحادثة وحاول مرة أخرى.');
+      return;
+    }
+    form.style.display = 'none';
+    done.className = 'done show';
+    setTimeout(function () { try { tg.close(); } catch (e) {} }, 700);
+  });
+
+  document.getElementById('cancel').addEventListener('click', function () {
+    try { tg.close(); } catch (e) {}
+  });
+})();
+</script>
+</body>
+</html>
